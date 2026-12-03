@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-24T22:54:49.404Z",
+  "updated": "2026-12-03T05:43:24.116Z",
   "source": "https://www.u2.com/pages/tours",
   "shows": [
     {
@@ -290,6 +290,13 @@
       "soldOut": false
     },
     {
+      "date": "2027-08-22",
+      "city": "Baltimore",
+      "venue": "M&T Bank Stadium",
+      "cc": "MD",
+      "soldOut": false
+    },
+    {
       "date": "2027-08-26",
       "city": "East Rutherford",
       "venue": "MetLife Stadium",
@@ -305,6 +312,13 @@
     },
     {
       "date": "2027-09-03",
+      "city": "Chicago",
+      "venue": "Soldier Field",
+      "cc": "IL",
+      "soldOut": false
+    },
+    {
+      "date": "2027-09-04",
       "city": "Chicago",
       "venue": "Soldier Field",
       "cc": "IL",

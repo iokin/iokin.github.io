@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-03T05:43:24.116Z",
+  "updated": "2026-12-08T22:40:39.706Z",
   "source": "https://www.u2.com/pages/tours",
   "shows": [
     {
@@ -273,6 +273,13 @@
       "city": "Miami",
       "venue": "Hard Rock Stadium",
       "cc": "FL",
+      "soldOut": true
+    },
+    {
+      "date": "2027-08-14",
+      "city": "Miami",
+      "venue": "Hard Rock Stadium",
+      "cc": "FL",
       "soldOut": false
     },
     {
@@ -280,14 +287,14 @@
       "city": "Atlanta",
       "venue": "Mercedes-Benz Stadium",
       "cc": "GA",
-      "soldOut": false
+      "soldOut": true
     },
     {
       "date": "2027-08-20",
       "city": "Baltimore",
       "venue": "M&T Bank Stadium",
       "cc": "MD",
-      "soldOut": false
+      "soldOut": true
     },
     {
       "date": "2027-08-22",
@@ -301,10 +308,17 @@
       "city": "East Rutherford",
       "venue": "MetLife Stadium",
       "cc": "NJ",
-      "soldOut": false
+      "soldOut": true
     },
     {
       "date": "2027-08-28",
+      "city": "East Rutherford",
+      "venue": "MetLife Stadium",
+      "cc": "NJ",
+      "soldOut": true
+    },
+    {
+      "date": "2027-08-30",
       "city": "East Rutherford",
       "venue": "MetLife Stadium",
       "cc": "NJ",
@@ -315,7 +329,7 @@
       "city": "Chicago",
       "venue": "Soldier Field",
       "cc": "IL",
-      "soldOut": false
+      "soldOut": true
     },
     {
       "date": "2027-09-04",
@@ -329,10 +343,17 @@
       "city": "Toronto",
       "venue": "Rogers Stadium",
       "cc": "ON",
-      "soldOut": false
+      "soldOut": true
     },
     {
       "date": "2027-09-09",
+      "city": "Toronto",
+      "venue": "Rogers Stadium",
+      "cc": "ON",
+      "soldOut": true
+    },
+    {
+      "date": "2027-09-11",
       "city": "Toronto",
       "venue": "Rogers Stadium",
       "cc": "ON",
@@ -340,6 +361,13 @@
     },
     {
       "date": "2027-09-14",
+      "city": "Foxborough",
+      "venue": "Gillette Stadium",
+      "cc": "MA",
+      "soldOut": true
+    },
+    {
+      "date": "2027-09-17",
       "city": "Foxborough",
       "venue": "Gillette Stadium",
       "cc": "MA",
@@ -357,10 +385,17 @@
       "city": "Los Angeles",
       "venue": "SoFi Stadium",
       "cc": "CA",
-      "soldOut": false
+      "soldOut": true
     },
     {
       "date": "2027-10-02",
+      "city": "Los Angeles",
+      "venue": "SoFi Stadium",
+      "cc": "CA",
+      "soldOut": true
+    },
+    {
+      "date": "2027-10-05",
       "city": "Los Angeles",
       "venue": "SoFi Stadium",
       "cc": "CA",
@@ -371,21 +406,21 @@
       "city": "Las Vegas",
       "venue": "Allegiant Stadium",
       "cc": "NV",
-      "soldOut": false
+      "soldOut": true
     },
     {
       "date": "2027-10-15",
       "city": "Santa Clara",
       "venue": "Levi's Stadium",
       "cc": "CA",
-      "soldOut": false
+      "soldOut": true
     },
     {
       "date": "2027-10-18",
       "city": "Vancouver",
       "venue": "BC Place",
       "cc": "BC",
-      "soldOut": false
+      "soldOut": true
     }
   ]
 }

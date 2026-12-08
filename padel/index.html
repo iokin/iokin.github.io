@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reserva Pista de Pádel - Comunidad</title>
+    <!-- Tailwind CSS para diseño moderno y adaptable a móviles -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuente Inter para máxima legibilidad -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Ocultar barra de desplazamiento en el selector horizontal de días manteniendo funcionalidad */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-100 text-slate-900">
+
+    <!-- CONFIGURACIÓN DE LA COMUNIDAD (Fácil de editar) -->
+    <script>
+        const CONFIG_COMUNIDAD = {
+            nombreComunidad: "Comunidad Residencial",
+            pinComunidad: "1234", // PIN necesario para reservar o cancelar
+            diasAntelacion: 7,    // Número de días visibles (hoy + 6 días)
+            // Franjas horarias de 1h 30m (puedes añadir, quitar o modificar horarios aquí)
+            franjasHorarias: [
+                { id: "09:00", inicio: "09:00", fin: "10:30" },
+                { id: "10:30", inicio: "10:30", fin: "12:00" },
+                { id: "12:00", inicio: "12:00", fin: "13:30" },
+                { id: "13:30", inicio: "13:30", fin: "15:00" },
+                { id: "15:00", inicio: "15:00", fin: "16:30" },
+                { id: "16:30", inicio: "16:30", fin: "18:00" },
+                { id: "18:00", inicio: "18:00", fin: "19:30" },
+                { id: "19:30", inicio: "19:30", fin: "21:00" },
+                { id: "21:00", inicio: "21:00", fin: "22:30" }
+            ]
+        };
+    </script>
+
+    <!-- CABECERA PRINCIPAL -->
+    <header class="bg-emerald-700 text-white shadow-md sticky top-0 z-20">
+        <div class="max-w-2xl mx-auto px-4 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <!-- Icono SVG de Pista / Pelota de Pádel -->
+                <div class="bg-emerald-600 p-2 rounded-xl border border-emerald-500/50 shadow-inner">
+                    <svg class="w-6 h-6 text-lime-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M6 5.3a9 9 0 0 1 0 13.4"/>
+                        <path d="M18 5.3a9 9 0 0 0 0 13.4"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight tracking-tight">Pista de Pádel</h1>
+                    <p id="header-subtitle" class="text-xs text-emerald-100 flex items-center gap-1.5">
+                        <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-300 inline-block"></span>
+                        <span id="sync-status">Conectando...</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Botón de Normas y Ayuda -->
+            <button id="btn-open-rules" class="flex items-center gap-1.5 bg-emerald-800/80 hover:bg-emerald-900 active:scale-95 transition text-xs font-semibold px-3 py-2 rounded-xl border border-emerald-600/50">
+                <svg class="w-4 h-4 text-emerald-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>Normas</span>
+            </button>
+        </div>
+
+        <!-- SELECTOR DE DÍAS (Próximos 7 días) -->
+        <div class="bg-emerald-800/40 border-t border-emerald-600/40">
+            <div id="date-selector" class="max-w-2xl mx-auto px-3 py-2.5 flex gap-2 overflow-x-auto no-scrollbar">
+                <!-- Se rellena dinámicamente con JS -->
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL: PARRILLA DE HORARIOS -->
+    <main class="flex-1 max-w-2xl w-full mx-auto px-4 py-5">
+        
+        <!-- Título del día seleccionado y resumen -->
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <h2 id="selected-date-title" class="text-lg font-bold text-slate-800 capitalize">Cargando fecha...</h2>
+                <p class="text-xs text-slate-500">Turnos de 1 hora y 30 minutos</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-medium">
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Libre
+                </span>
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-200 text-slate-700">
+                    <span class="w-2 h-2 rounded-full bg-slate-500"></span> Ocupada
+                </span>
+            </div>
+        </div>
+
+        <!-- Contenedor de franjas horarias -->
+        <div id="slots-container" class="space-y-3">
+            <!-- Esqueleto de carga inicial -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 animate-pulse flex justify-between items-center">
+                <div class="space-y-2">
+                    <div class="h-5 w-32 bg-slate-200 rounded"></div>
+                    <div class="h-4 w-20 bg-slate-100 rounded"></div>
+                </div>
+                <div class="h-10 w-24 bg-slate-200 rounded-xl"></div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- PIE DE PÁGINA -->
+    <footer class="max-w-2xl w-full mx-auto px-4 py-6 text-center text-xs text-slate-400">
+        <p>Sistema de reservas vecinal · Respeta los horarios y el descanso de los vecinos.</p>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: FORMULARIO PARA RESERVAR PISTA                               -->
+    <!-- ===================================================================== -->
+    <div id="modal-book" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden animate-fade-in">
+            <div class="bg-emerald-700 px-6 py-4 text-white flex justify-between items-center">
+                <div>
+                    <span class="text-xs uppercase tracking-wider text-emerald-200 font-semibold">Nueva Reserva</span>
+                    <h3 id="modal-book-slot-info" class="text-lg font-bold">Hoy · 18:00 - 19:30</h3>
+                </div>
+                <button type="button" onclick="cerrarModal('modal-book')" class="p-2 rounded-full hover:bg-emerald-600 text-white transition">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <form id="form-book" class="p-6 space-y-4">
+                <input type="hidden" id="book-slot-id">
+
+                <div>
+                    <label for="input-vivienda" class="block text-sm font-semibold text-slate-700 mb-1">
+                        Vivienda / Piso <span class="text-rose-500">*</span>
+                    </label>
+                    <input type="text" id="input-vivienda" required maxlength="30" placeholder="Ej. Portal 2 - 3ºB o Chalet 14"
+                        class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none text-base transition">
+                </div>
+
+                <div>
+                    <label for="input-nombre" class="block text-sm font-semibold text-slate-700 mb-1">
+                        Nombre <span class="text-slate-400 font-normal">(opcional)</span>
+                    </label>
+                    <input type="text" id="input-nombre" maxlength="25" placeholder="Ej. Carlos"
+                        class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none text-base transition">
+                </div>
+
+                <div>
+                    <label for="input-pin" class="block text-sm font-semibold text-slate-700 mb-1">
+                        PIN de la Comunidad <span class="text-rose-500">*</span>
+                    </label>
+                    <input type="password" inputmode="numeric" id="input-pin" required maxlength="10" placeholder="Introduce el código PIN"
+                        class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none text-base tracking-widest transition">
+                    <p class="text-xs text-slate-400 mt-1">Solicita el PIN en el tablón o grupo de la comunidad.</p>
+                </div>
+
+                <!-- Mensaje de error dentro del formulario -->
+                <div id="book-error" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-medium"></div>
+
+                <div class="pt-2 flex gap-3">
+                    <button type="button" onclick="cerrarModal('modal-book')" class="flex-1 py-3.5 px-4 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 active:scale-98 transition">
+                        Cancelar
+                    </button>
+                    <button type="submit" id="btn-submit-book" class="flex-1 py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-md shadow-emerald-600/20 active:scale-98 transition">
+                        Confirmar Reserva
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: CONFIRMAR CANCELACIÓN DE RESERVA                             -->
+    <!-- ===================================================================== -->
+    <div id="modal-cancel" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden animate-fade-in">
+            <div class="bg-rose-600 px-6 py-4 text-white flex justify-between items-center">
+                <div>
+                    <span class="text-xs uppercase tracking-wider text-rose-200 font-semibold">Anular Turno</span>
+                    <h3 id="modal-cancel-slot-info" class="text-lg font-bold">Cancelar Reserva</h3>
+                </div>
+                <button type="button" onclick="cerrarModal('modal-cancel')" class="p-2 rounded-full hover:bg-rose-700 text-white transition">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <form id="form-cancel" class="p-6 space-y-4">
+                <input type="hidden" id="cancel-doc-id">
+                
+                <div class="p-3.5 rounded-xl bg-slate-100 border border-slate-200 text-sm text-slate-700">
+                    <p>Vas a liberar la reserva de:</p>
+                    <p id="cancel-owner-display" class="font-bold text-slate-900 text-base mt-0.5">3º B - Juan</p>
+                </div>
+
+                <div>
+                    <label for="cancel-pin" class="block text-sm font-semibold text-slate-700 mb-1">
+                        PIN de la Comunidad para confirmar <span class="text-rose-500">*</span>
+                    </label>
+                    <input type="password" inputmode="numeric" id="cancel-pin" required maxlength="10" placeholder="Introduce el PIN"
+                        class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 outline-none text-base tracking-widest transition">
+                </div>
+
+                <div id="cancel-error" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-medium"></div>
+
+                <div class="pt-2 flex gap-3">
+                    <button type="button" onclick="cerrarModal('modal-cancel')" class="flex-1 py-3.5 px-4 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 transition">
+                        Volver
+                    </button>
+                    <button type="submit" id="btn-submit-cancel" class="flex-1 py-3.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold shadow-md shadow-rose-600/20 transition">
+                        Liberar Pista
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: NORMAS Y AYUDA DE LA PISTA                                   -->
+    <!-- ===================================================================== -->
+    <div id="modal-rules" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden animate-fade-in max-h-[88vh] flex flex-col">
+            <div class="bg-slate-800 px-6 py-4 text-white flex justify-between items-center shrink-0">
+                <h3 class="text-lg font-bold flex items-center gap-2">
+                    <svg class="w-5 h-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Normas de Uso y Ayuda
+                </h3>
+                <button type="button" onclick="cerrarModal('modal-rules')" class="p-2 rounded-full hover:bg-slate-700 text-white transition">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto space-y-4 text-sm text-slate-600 leading-relaxed">
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-emerald-900">
+                    <h4 class="font-bold text-emerald-800 mb-1">¿Cómo reservar?</h4>
+                    <p>Selecciona el día en la barra superior, pulsa <strong>"Reservar"</strong> en una franja libre, indica tu vivienda (ej. <em>2ºA</em>) y escribe el PIN de la comunidad.</p>
+                </div>
+
+                <div class="space-y-2.5">
+                    <h4 class="font-bold text-slate-800 text-base">Reglas de convivencia</h4>
+                    <ul class="list-disc pl-5 space-y-1.5">
+                        <li><strong>Antelación máxima:</strong> Se puede reservar desde hoy hasta con 7 días de antelación.</li>
+                        <li><strong>Duración de los turnos:</strong> Cada reserva corresponde a una franja de 1 hora y 30 minutos.</li>
+                        <li><strong>Uso responsable:</strong> Reserva únicamente un turno al día por vivienda para que todos los vecinos puedan disfrutar de la pista.</li>
+                        <li><strong>Cancelaciones:</strong> Si no vas a poder asistir, pulsa el botón <strong>"Cancelar"</strong> en tu turno con antelación para dejar la pista libre a otro vecino.</li>
+                        <li><strong>Cierre y luces:</strong> Asegúrate de apagar los focos y cerrar la puerta con llave al finalizar el último turno de la noche (22:30).</li>
+                    </ul>
+                </div>
+
+                <div class="bg-slate-100 rounded-xl p-3 text-xs text-slate-500">
+                    <strong>Nota técnica:</strong> El PIN por defecto configurado en este archivo es <code class="bg-white px-1.5 py-0.5 rounded border font-mono text-slate-800">1234</code>. Puedes cambiarlo editando la variable <code class="font-mono">pinComunidad</code> al inicio del código HTML.
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-slate-100 shrink-0">
+                <button type="button" onclick="cerrarModal('modal-rules')" class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold transition">
+                    Entendido
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- NOTIFICACIÓN FLOTANTE (TOAST)                                         -->
+    <!-- ===================================================================== -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2.5 px-5 py-3 rounded-2xl shadow-xl text-white text-sm font-semibold transition-all">
+        <span id="toast-icon"></span>
+        <span id="toast-message">Mensaje</span>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- LÓGICA DE LA APLICACIÓN Y SINCRONIZACIÓN FIREBASE FIRESTORE           -->
+    <!-- ===================================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ---------------------------------------------------------------------
+        // 1. CONFIGURACIÓN DE FIREBASE
+        // Si lo subes a GitHub Pages / Netlify, pega aquí tu objeto firebaseConfig
+        // obtenido de console.firebase.google.com
+        // ---------------------------------------------------------------------
+        const MI_FIREBASE_CONFIG = {
+            // apiKey: "TU_API_KEY",
+            // authDomain: "TU_PROYECTO.firebaseapp.com",
+            // projectId: "TU_PROYECTO",
+            // storageBucket: "TU_PROYECTO.appspot.com",
+            // messagingSenderId: "000000000000",
+            // appId: "1:000000000000:web:000000000000"
+        };
+
+        // Detectar si estamos en el entorno Canvas o usando credenciales propias
+        let firebaseConfig = null;
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+            firebaseConfig = JSON.parse(__firebase_config);
+        } else if (MI_FIREBASE_CONFIG && MI_FIREBASE_CONFIG.apiKey) {
+            firebaseConfig = MI_FIREBASE_CONFIG;
+        }
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'padel-comunidad-default';
+
+        // ---------------------------------------------------------------------
+        // 2. ESTADO GLOBAL DE LA APLICACIÓN
+        // ---------------------------------------------------------------------
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let modoLocal = false; // Respaldo en memoria si no hay Firebase configurado
+        let reservasMap = {};  // Mapa { "YYYY-MM-DD_HH:MM": { id, date, slotId, vivienda, nombre, createdAt } }
+        let diasDisponibles = [];
+        let fechaSeleccionada = "";
+
+        // Nombres cortos en español para días y meses
+        const DIAS_SEMANA = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+        const DIAS_SEMANA_LARGO = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+        const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+        // ---------------------------------------------------------------------
+        // 3. UTILIDADES DE FECHAS Y HORAS
+        // ---------------------------------------------------------------------
+        function formatearFechaISO(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function generarProximosDias(numDias) {
+            const lista = [];
+            const hoy = new Date();
+            for (let i = 0; i < numDias; i++) {
+                const d = new Date(hoy);
+                d.setDate(hoy.getDate() + i);
+                const iso = formatearFechaISO(d);
+                const diaSemanaCorto = DIAS_SEMANA[d.getDay()];
+                const diaNumero = d.getDate();
+                
+                let etiquetaCorta = `${diaSemanaCorto} ${diaNumero}`;
+                if (i === 0) etiquetaCorta = `Hoy · ${diaSemanaCorto} ${diaNumero}`;
+                if (i === 1) etiquetaCorta = `Mañana · ${diaSemanaCorto} ${diaNumero}`;
+
+                const etiquetaLarga = `${i === 0 ? 'Hoy, ' : i === 1 ? 'Mañana, ' : ''}${DIAS_SEMANA_LARGO[d.getDay()]} ${diaNumero} de ${MESES[d.getMonth()]}`;
+
+                lista.push({
+                    iso,
+                    etiquetaCorta,
+                    etiquetaLarga,
+                    esHoy: i === 0,
+                    diaSemanaCorto,
+                    diaNumero
+                });
+            }
+            return lista;
+        }
+
+        // Comprueba si una franja horaria de HOY ya ha terminado
+        function esFranjaPasada(fechaISO, horaFin) {
+            const hoyISO = formatearFechaISO(new Date());
+            if (fechaISO !== hoyISO) return false;
+
+            const ahora = new Date();
+            const [horas, minutos] = horaFin.split(':').map(Number);
+            const limite = new Date();
+            limite.setHours(horas, minutos, 0, 0);
+
+            return ahora > limite;
+        }
+
+        // ---------------------------------------------------------------------
+        // 4. INTERFAZ DE USUARIO (RENDERIZADO)
+        // ---------------------------------------------------------------------
+        function actualizarEstadoConexion(tipo, texto) {
+            const dot = document.getElementById('sync-dot');
+            const status = document.getElementById('sync-status');
+            status.textContent = texto;
+
+            dot.className = "w-2 h-2 rounded-full inline-block ";
+            if (tipo === 'online') {
+                dot.className += "bg-lime-300 animate-pulse";
+            } else if (tipo === 'local') {
+                dot.className += "bg-amber-300";
+            } else {
+                dot.className += "bg-rose-400";
+            }
+        }
+
+        function renderizarSelectorDias() {
+            const contenedor = document.getElementById('date-selector');
+            contenedor.innerHTML = '';
+
+            diasDisponibles.forEach(dia => {
+                const activo = dia.iso === fechaSeleccionada;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = activo
+                    ? 'shrink-0 px-4 py-2 rounded-xl bg-white text-emerald-900 font-bold text-sm shadow-sm transition transform scale-100'
+                    : 'shrink-0 px-3.5 py-2 rounded-xl bg-emerald-900/40 text-emerald-100 hover:bg-emerald-900/70 font-medium text-sm transition';
+                
+                btn.textContent = dia.etiquetaCorta;
+                btn.onclick = () => {
+                    fechaSeleccionada = dia.iso;
+                    renderizarSelectorDias();
+                    renderizarParrillaHorarios();
+                };
+                contenedor.appendChild(btn);
+            });
+        }
+
+        function renderizarParrillaHorarios() {
+            const contenedor = document.getElementById('slots-container');
+            const tituloFecha = document.getElementById('selected-date-title');
+            
+            const infoDia = diasDisponibles.find(d => d.iso === fechaSeleccionada);
+            if (infoDia) {
+                tituloFecha.textContent = infoDia.etiquetaLarga;
+            }
+
+            contenedor.innerHTML = '';
+
+            CONFIG_COMUNIDAD.franjasHorarias.forEach(franja => {
+                const docId = `${fechaSeleccionada}_${franja.id}`;
+                const reserva = reservasMap[docId];
+                const pasada = esFranjaPasada(fechaSeleccionada, franja.fin);
+
+                const card = document.createElement('div');
+                
+                if (reserva) {
+                    // ESTADO: OCUPADA
+                    card.className = 'bg-white rounded-2xl p-4 shadow-xs border-l-4 border-l-slate-400 border border-slate-200 flex items-center justify-between gap-3 transition';
+                    
+                    const textoVecino = reserva.nombre 
+                        ? `${escapeHTML(reserva.vivienda)} · ${escapeHTML(reserva.nombre)}`
+                        : escapeHTML(reserva.vivienda);
+
+                    card.innerHTML = `
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-slate-800 text-base">${franja.inicio} - ${franja.fin}</span>
+                                <span class="text-[11px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">Reservada</span>
+                            </div>
+                            <div class="mt-1 flex items-center gap-1.5 text-sm font-semibold text-slate-700 truncate">
+                                <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                                </svg>
+                                <span class="truncate">${textoVecino}</span>
+                            </div>
+                        </div>
+                        ${!pasada ? `
+                            <button type="button" data-action="cancel" data-doc-id="${docId}"
+                                class="shrink-0 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200/70 active:scale-95 transition">
+                                Cancelar
+                            </button>
+                        ` : `
+                            <span class="text-xs text-slate-400 font-medium px-2">Finalizada</span>
+                        `}
+                    `;
+                } else if (pasada) {
+                    // ESTADO: PASADA (y libre)
+                    card.className = 'bg-slate-50/80 rounded-2xl p-4 border border-slate-200/70 flex items-center justify-between gap-3 opacity-65';
+                    card.innerHTML = `
+                        <div>
+                            <span class="font-semibold text-slate-500 text-base line-through">${franja.inicio} - ${franja.fin}</span>
+                            <p class="text-xs text-slate-400 mt-0.5">Horario finalizado</p>
+                        </div>
+                        <span class="px-3 py-1.5 rounded-xl bg-slate-200/70 text-slate-500 text-xs font-semibold">
+                            No disponible
+                        </span>
+                    `;
+                } else {
+                    // ESTADO: LIBRE
+                    card.className = 'bg-white rounded-2xl p-4 shadow-xs border-l-4 border-l-emerald-500 border border-slate-200 hover:border-emerald-300 flex items-center justify-between gap-3 transition';
+                    card.innerHTML = `
+                        <div>
+                            <span class="font-bold text-slate-900 text-base">${franja.inicio} - ${franja.fin}</span>
+                            <p class="text-xs font-medium text-emerald-600 mt-0.5 flex items-center gap-1">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span> Pista libre
+                            </p>
+                        </div>
+                        <button type="button" data-action="book" data-slot-id="${franja.id}"
+                            class="shrink-0 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm shadow-emerald-600/20 active:scale-95 transition">
+                            Reservar
+                        </button>
+                    `;
+                }
+
+                contenedor.appendChild(card);
+            });
+        }
+
+        // Prevención básica de XSS al mostrar texto introducido por vecinos
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                "'": '&#39;',
+                '"': '&quot;'
+            }[tag]));
+        }
+
+        // ---------------------------------------------------------------------
+        // 5. GESTIÓN DE MODALES Y NOTIFICACIONES
+        // ---------------------------------------------------------------------
+        window.abrirModal = function(id) {
+            const modal = document.getElementById(id);
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.cerrarModal = function(id) {
+            const modal = document.getElementById(id);
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        function mostrarToast(mensaje, tipo = 'success') {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            const iconEl = document.getElementById('toast-icon');
+
+            msgEl.textContent = mensaje;
+            toast.className = "fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-5 py-3 rounded-2xl shadow-xl text-white text-sm font-semibold animate-fade-in ";
+            
+            if (tipo === 'success') {
+                toast.className += "bg-slate-900";
+                iconEl.innerHTML = `<svg class="w-5 h-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
+            } else {
+                toast.className += "bg-rose-600";
+                iconEl.innerHTML = `<svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+            }
+
+            setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 3200);
+        }
+
+        // Delegación de clics en botones de "Reservar" y "Cancelar"
+        document.getElementById('slots-container').addEventListener('click', (e) => {
+            const btn = e.target.closest('button');
+            if (!btn) return;
+
+            const action = btn.dataset.action;
+            if (action === 'book') {
+                const slotId = btn.dataset.slotId;
+                const franja = CONFIG_COMUNIDAD.franjasHorarias.find(f => f.id === slotId);
+                const infoDia = diasDisponibles.find(d => d.iso === fechaSeleccionada);
+
+                document.getElementById('book-slot-id').value = slotId;
+                document.getElementById('modal-book-slot-info').textContent = `${infoDia.etiquetaCorta} · ${franja.inicio} - ${franja.fin}`;
+                document.getElementById('book-error').classList.add('hidden');
+                
+                // Recordar vivienda usada anteriormente en la sesión para comodidad del vecino
+                const ultimaVivienda = sessionStorage.getItem('padel_vivienda');
+                const ultimoNombre = sessionStorage.getItem('padel_nombre');
+                if (ultimaVivienda) document.getElementById('input-vivienda').value = ultimaVivienda;
+                if (ultimoNombre) document.getElementById('input-nombre').value = ultimoNombre;
+                document.getElementById('input-pin').value = '';
+
+                abrirModal('modal-book');
+                setTimeout(() => {
+                    if (!ultimaVivienda) document.getElementById('input-vivienda').focus();
+                    else document.getElementById('input-pin').focus();
+                }, 100);
+            }
+
+            if (action === 'cancel') {
+                const docId = btn.dataset.docId;
+                const reserva = reservasMap[docId];
+                if (!reserva) return;
+
+                const franja = CONFIG_COMUNIDAD.franjasHorarias.find(f => f.id === reserva.slotId);
+                document.getElementById('cancel-doc-id').value = docId;
+                document.getElementById('modal-cancel-slot-info').textContent = `Turno ${franja ? franja.inicio + ' - ' + franja.fin : ''}`;
+                document.getElementById('cancel-owner-display').textContent = reserva.nombre 
+                    ? `${reserva.vivienda} (${reserva.nombre})` 
+                    : reserva.vivienda;
+                document.getElementById('cancel-pin').value = '';
+                document.getElementById('cancel-error').classList.add('hidden');
+
+                abrirModal('modal-cancel');
+                setTimeout(() => document.getElementById('cancel-pin').focus(), 100);
+            }
+        });
+
+        document.getElementById('btn-open-rules').addEventListener('click', () => abrirModal('modal-rules'));
+
+        // Cerrar modales al pulsar fuera de la tarjeta
+        ['modal-book', 'modal-cancel', 'modal-rules'].forEach(id => {
+            document.getElementById(id).addEventListener('click', (e) => {
+                if (e.target.id === id) cerrarModal(id);
+            });
+        });
+
+        // ---------------------------------------------------------------------
+        // 6. ACCIONES DE RESERVA Y CANCELACIÓN (FIRESTORE + MODO LOCAL)
+        // ---------------------------------------------------------------------
+        document.getElementById('form-book').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const errorBox = document.getElementById('book-error');
+            const btnSubmit = document.getElementById('btn-submit-book');
+            errorBox.classList.add('hidden');
+
+            const slotId = document.getElementById('book-slot-id').value;
+            const vivienda = document.getElementById('input-vivienda').value.trim();
+            const nombre = document.getElementById('input-nombre').value.trim();
+            const pin = document.getElementById('input-pin').value.trim();
+
+            if (!vivienda) {
+                errorBox.textContent = "Por favor, indica tu vivienda o piso.";
+                errorBox.classList.remove('hidden');
+                return;
+            }
+
+            if (pin !== CONFIG_COMUNIDAD.pinComunidad) {
+                errorBox.textContent = "El PIN de la comunidad es incorrecto.";
+                errorBox.classList.remove('hidden');
+                return;
+            }
+
+            const docId = `${fechaSeleccionada}_${slotId}`;
+
+            // Verificar que no se haya ocupado hace un segundo
+            if (reservasMap[docId]) {
+                errorBox.textContent = "Este turno acaba de ser reservado por otro vecino.";
+                errorBox.classList.remove('hidden');
+                renderizarParrillaHorarios();
+                return;
+            }
+
+            const nuevaReserva = {
+                id: docId,
+                date: fechaSeleccionada,
+                slotId: slotId,
+                vivienda: vivienda,
+                nombre: nombre,
+                createdAt: new Date().toISOString()
+            };
+
+            // Guardar datos en sesión para agilizar futuras reservas
+            sessionStorage.setItem('padel_vivienda', vivienda);
+            if (nombre) sessionStorage.setItem('padel_nombre', nombre);
+
+            btnSubmit.disabled = true;
+            btnSubmit.textContent = "Guardando...";
+
+            try {
+                if (modoLocal || !db) {
+                    // Respaldo en memoria
+                    reservasMap[docId] = nuevaReserva;
+                    renderizarParrillaHorarios();
+                } else {
+                    if (!currentUser) throw new Error("Sin autenticación activa");
+                    const ref = doc(db, 'artifacts', appId, 'public', 'data', 'reservas_padel', docId);
+                    await setDoc(ref, nuevaReserva);
+                }
+
+                cerrarModal('modal-book');
+                mostrarToast("¡Pista reservada correctamente!");
+            } catch (err) {
+                console.error("Error al guardar reserva:", err);
+                errorBox.textContent = "No se pudo guardar la reserva. Revisa tu conexión.";
+                errorBox.classList.remove('hidden');
+            } finally {
+                btnSubmit.disabled = false;
+                btnSubmit.textContent = "Confirmar Reserva";
+            }
+        });
+
+        document.getElementById('form-cancel').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const errorBox = document.getElementById('cancel-error');
+            const btnSubmit = document.getElementById('btn-submit-cancel');
+            errorBox.classList.add('hidden');
+
+            const docId = document.getElementById('cancel-doc-id').value;
+            const pin = document.getElementById('cancel-pin').value.trim();
+
+            if (pin !== CONFIG_COMUNIDAD.pinComunidad) {
+                errorBox.textContent = "PIN incorrecto. No se ha cancelado la reserva.";
+                errorBox.classList.remove('hidden');
+                return;
+            }
+
+            btnSubmit.disabled = true;
+            btnSubmit.textContent = "Cancelando...";
+
+            try {
+                if (modoLocal || !db) {
+                    delete reservasMap[docId];
+                    renderizarParrillaHorarios();
+                } else {
+                    if (!currentUser) throw new Error("Sin autenticación activa");
+                    const ref = doc(db, 'artifacts', appId, 'public', 'data', 'reservas_padel', docId);
+                    await deleteDoc(ref);
+                }
+
+                cerrarModal('modal-cancel');
+                mostrarToast("Reserva anulada. Pista libre.");
+            } catch (err) {
+                console.error("Error al cancelar reserva:", err);
+                errorBox.textContent = "Error al cancelar. Inténtalo de nuevo.";
+                errorBox.classList.remove('hidden');
+            } finally {
+                btnSubmit.disabled = false;
+                btnSubmit.textContent = "Liberar Pista";
+            }
+        });
+
+        // ---------------------------------------------------------------------
+        // 7. INICIALIZACIÓN Y ESCUCHA EN TIEMPO REAL
+        // ---------------------------------------------------------------------
+        function cargarDatosDemoLocales() {
+            const hoyISO = formatearFechaISO(new Date());
+            reservasMap = {
+                [`${hoyISO}_18:00`]: {
+                    id: `${hoyISO}_18:00`,
+                    date: hoyISO,
+                    slotId: "18:00",
+                    vivienda: "Portal 1 - 2ºA",
+                    nombre: "Ejemplo (Modo Local)",
+                    createdAt: new Date().toISOString()
+                }
+            };
+            renderizarParrillaHorarios();
+        }
+
+        async function iniciarApp() {
+            diasDisponibles = generarProximosDias(CONFIG_COMUNIDAD.diasAntelacion);
+            fechaSeleccionada = diasDisponibles[0].iso;
+            renderizarSelectorDias();
+            renderizarParrillaHorarios();
+
+            // Si no hay configuración de Firebase, activar modo de demostración local
+            if (!firebaseConfig) {
+                modoLocal = true;
+                actualizarEstadoConexion('local', 'Modo vista previa (sin nube)');
+                cargarDatosDemoLocales();
+                return;
+            }
+
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // Autenticación obligatoria antes de consultar Firestore
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                currentUser = auth.currentUser;
+
+                onAuthStateChanged(auth, (user) => {
+                    currentUser = user;
+                });
+
+                // Escuchar colección pública de reservas en tiempo real
+                const reservasCol = collection(db, 'artifacts', appId, 'public', 'data', 'reservas_padel');
+                
+                onSnapshot(reservasCol, (snapshot) => {
+                    const nuevoMapa = {};
+                    snapshot.forEach((docSnap) => {
+                        const data = docSnap.data();
+                        nuevoMapa[docSnap.id] = data;
+                    });
+                    reservasMap = nuevoMapa;
+                    actualizarEstadoConexion('online', 'Sincronizado en tiempo real');
+                    renderizarParrillaHorarios();
+                }, (error) => {
+                    console.error("Error de sincronización Firestore:", error);
+                    modoLocal = true;
+                    actualizarEstadoConexion('local', 'Modo local (sin conexión nube)');
+                });
+
+            } catch (error) {
+                console.error("Error inicializando Firebase:", error);
+                modoLocal = true;
+                actualizarEstadoConexion('local', 'Modo local (sin conexión nube)');
+                cargarDatosDemoLocales();
+            }
+
+            // Actualizar cada minuto para deshabilitar automáticamente franjas que acaban de pasar
+            setInterval(() => {
+                renderizarParrillaHorarios();
+            }, 60000);
+        }
+
+        iniciarApp();
+    </script>
+</body>
+</html>
